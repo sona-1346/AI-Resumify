@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <script>
+        window.addEventListener('error', function(e) {
+            fetch('/api/log-error', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    message: e.message,
+                    filename: e.filename,
+                    lineno: e.lineno,
+                    colno: e.colno,
+                    stack: e.error ? e.error.stack : null
+                })
+            }).catch(err => console.warn('Failed to log error:', err));
+        });
+        window.addEventListener('unhandledrejection', function(e) {
+            fetch('/api/log-error', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    message: 'Unhandled Promise Rejection: ' + e.reason,
+                    filename: '',
+                    lineno: 0,
+                    colno: 0,
+                    stack: e.reason && e.reason.stack ? e.reason.stack : String(e.reason)
+                })
+            }).catch(err => console.warn('Failed to log error:', err));
+        });
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Resumify — Premium AI-Powered Resume Architect</title>
+    <!-- Google Fonts: Outfit (headings), Inter (body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- html2pdf.js for Client-side PDF Generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha512-GsLlZN/3F2ErC5IfS516Kru11twtjRYmjw5sIi42YWiGsC1TnyAD9GWcDF3F28+YGdlAqvc6ReWseCqpQ5dPAw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- 1. PREMIUM HEADER / NAVBAR -->
+    <header class="app-header">
+        <div class="header-container">
+            <div class="logo" id="logo-home-trigger" style="cursor: pointer;">
+                <div class="logo-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+                <div class="logo-text">
+                    <h1>AI-Resumify</h1>
+                    <span>Resume Architect</span>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <!-- User Account Controls -->
+                <div id="header-user-badge" class="user-badge-container hidden">
+                    <div class="user-avatar" id="header-user-avatar" title="View Account Dashboard">U</div>
+                    <div class="user-menu-dropdown" id="user-menu-dropdown">
+                        <div class="dropdown-header" id="user-dropdown-name">User Name</div>
+                        <div class="dropdown-items">
+                            <button id="btn-user-signout" class="dropdown-item-btn text-danger">
+                                <i class="fa-solid fa-arrow-right-from-bracket"></i> Sign Out
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <button id="btn-header-signin" class="btn btn-secondary btn-sm">
+                    <i class="fa-solid fa-arrow-right-to-bracket"></i> <span>Sign In</span>
+                </button>
+
+                <!-- Database Actions -->
+                <div class="db-actions hidden" id="header-db-actions">
+                    <button id="btn-save-db" class="btn btn-secondary" title="Save resume to database">
+                        <i class="fa-regular fa-floppy-disk"></i> <span>Save Draft</span>
+                    </button>
+                    <div class="saved-dropdown-container">
+                        <button id="btn-manage-db" class="btn btn-secondary dropdown-toggle">
+                            <i class="fa-solid fa-folder-open"></i> <span>My Resumes</span>
+                        </button>
+                        <div id="saved-resumes-list" class="dropdown-menu">
+                            <div class="dropdown-header">Saved Drafts</div>
+                            <div class="dropdown-items" id="dropdown-items">
+                                <span class="no-drafts">No drafts saved yet.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Global Style Settings -->
+                <div class="divider"></div>
+                
+                <button id="theme-toggle" class="btn btn-icon" title="Toggle Dark/Light Mode">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==========================================================================
+         VIEW PANEL A: LANDING HOME PAGE
+         ========================================================================== -->
+    <div id="view-landing" class="view-panel">
+        <section class="hero-section">
+            <div class="hero-container">
+                <div class="hero-tag">🚀 AI-Powered Career Platform</div>
+                <h1 class="hero-title">Architect Your Perfect Resume with the Power of <span class="text-gradient">Gemini AI</span></h1>
+                <p class="hero-subtitle">Simplify your job search. Enter your credentials, swap layouts instantly, let AI compose custom summaries, and parse existing resumes in seconds.</p>
+                
+                <div class="hero-ctas">
+                    <button class="btn btn-primary btn-lg btn-glow" id="btn-landing-start">
+                        Get Started Free <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                    <button class="btn btn-secondary btn-lg" id="btn-landing-parse-trigger">
+                        <i class="fa-solid fa-upload"></i> Parse Existing Resume
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Product Features Grid -->
+        <section class="features-section">
+            <h2 class="features-section-title">Engineered to Guarantee Recruiting Success</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+                    <h3>Gemini AI Summary Generator</h3>
+                    <p>Converts a raw list of skills and target titles into highly compelling, recruiter-optimized summaries in seconds.</p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon"><i class="fa-solid fa-arrows-spin"></i></div>
+                    <h3>AI Resume Parser / Uploader</h3>
+                    <p>Copy-paste your old unstructured resume or drop a text file. Gemini extracts and formats all fields into the builder instantly!</p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon"><i class="fa-solid fa-palette"></i></div>
+                    <h3>Elegant Dynamic Templates</h3>
+                    <p>Instantly transition between Modern (shaded sidebar), Professional (classic line dividers), and Minimalist layout formats.</p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon"><i class="fa-solid fa-floppy-disk"></i></div>
+                    <h3>SQLite Cloud Persistence</h3>
+                    <p>Create a secure account to save multiple resume variants, modify draft documents, and load them from any workspace.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- ==========================================================================
+         VIEW PANEL B: GLASSMORPHIC AUTHENTICATION PORTAL
+         ========================================================================== -->
+    <div id="view-auth" class="view-panel hidden">
+        <div class="auth-card-wrapper">
+            <div class="auth-card">
+                <div class="auth-tabs">
+                    <button class="auth-tab-btn active" id="tab-login-btn">Sign In</button>
+                    <button class="auth-tab-btn" id="tab-register-btn">Create Account</button>
+                </div>
+                
+                <!-- Sign In Form -->
+                <form id="form-login" class="auth-form active-form">
+                    <div class="section-header">
+                        <h2>Welcome Back</h2>
+                        <p>Sign in to access and manage your saved resumes drafts.</p>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="login-email">Email Address</label>
+                        <div class="input-icon-wrapper">
+                            <i class="fa-regular fa-envelope"></i>
+                            <input type="email" id="login-email" placeholder="you@example.com" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="login-password">Password</label>
+                        <div class="input-icon-wrapper">
+                            <i class="fa-solid fa-lock"></i>
+                            <input type="password" id="login-password" placeholder="••••••••" required>
+                            <button type="button" class="btn-password-toggle"><i class="fa-regular fa-eye"></i></button>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-full">
+                        Sign In <i class="fa-solid fa-arrow-right-to-bracket"></i>
+                    </button>
+                </form>
+                
+                <!-- Register Form -->
+                <form id="form-register" class="auth-form">
+                    <div class="section-header">
+                        <h2>Create Account</h2>
+                        <p>Sign up in seconds to secure unlimited SQLite draft saves.</p>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="register-name">Full Name</label>
+                        <div class="input-icon-wrapper">
+                            <i class="fa-regular fa-user"></i>
+                            <input type="text" id="register-name" placeholder="John Doe" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="register-email">Email Address</label>
+                        <div class="input-icon-wrapper">
+                            <i class="fa-regular fa-envelope"></i>
+                            <input type="email" id="register-email" placeholder="you@example.com" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="register-password">Password</label>
+                        <div class="input-icon-wrapper">
+                            <i class="fa-solid fa-lock"></i>
+                            <input type="password" id="register-password" placeholder="Min. 6 characters" required minlength="6">
+                            <button type="button" class="btn-password-toggle"><i class="fa-regular fa-eye"></i></button>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-full">
+                        Sign Up <i class="fa-solid fa-user-plus"></i>
+                    </button>
+                </form>
+                
+                <div class="auth-guest-divider">
+                    <span>or</span>
+                </div>
+                <button type="button" id="btn-auth-guest" class="btn btn-secondary btn-full">
+                    Continue as Guest <i class="fa-solid fa-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         VIEW PANEL C: MAIN WORKSPACE GRID
+         ========================================================================== -->
+    <div id="view-workspace" class="view-panel hidden">
+        <main class="app-workspace">
+            <!-- Editor Column (Left) -->
+            <section class="workspace-editor">
+                <!-- Form Stepper Navigation -->
+                <nav class="editor-tabs">
+                    <button class="tab-btn active" data-tab="personal"><i class="fa-regular fa-user"></i> <span>Profile</span></button>
+                    <button class="tab-btn" data-tab="ai-assistant"><i class="fa-solid fa-robot"></i> <span>AI Summary</span></button>
+                    <button class="tab-btn" data-tab="skills"><i class="fa-solid fa-code"></i> <span>Skills</span></button>
+                    <button class="tab-btn" data-tab="experience"><i class="fa-regular fa-briefcase"></i> <span>Experience</span></button>
+                    <button class="tab-btn" data-tab="education"><i class="fa-solid fa-graduation-cap"></i> <span>Education</span></button>
+                    <button class="tab-btn" data-tab="projects"><i class="fa-solid fa-diagram-project"></i> <span>Projects</span></button>
+                    <button class="tab-btn" data-tab="certifications"><i class="fa-regular fa-award"></i> <span>Awards</span></button>
+                </nav>
+
+                <!-- Form Content Box -->
+                <div class="editor-form-container">
+                    <form id="resume-form" onsubmit="event.preventDefault();">
+                        
+                        <!-- 1. PERSONAL DETAILS TAB -->
+                        <div class="form-tab-content active" id="tab-personal">
+                            <div class="section-header" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;">
+                                <div>
+                                    <h2>Personal Information</h2>
+                                    <p>Enter your contact details and customize your profile photo.</p>
+                                </div>
+                                <!-- Uploader trigger -->
+                                <button type="button" id="btn-open-parser" class="btn btn-primary btn-sm" style="flex-shrink: 0; background: linear-gradient(135deg, var(--accent-color), #818cf8);">
+                                    <i class="fa-solid fa-upload"></i> Import/AI Parse
+                                </button>
+                            </div>
+                            
+                            <div class="form-grid">
+                                <div class="form-group col-span-2 photo-uploader-container">
+                                    <label>Profile Picture</label>
+                                    <div class="photo-upload-widget">
+                                        <div class="photo-preview-circle" id="photo-preview-circle">
+                                            <i class="fa-solid fa-user-plus"></i>
+                                        </div>
+                                        <div class="photo-upload-meta">
+                                            <input type="file" id="input-avatar" accept="image/*" class="file-input-hidden">
+                                            <label for="input-avatar" class="btn btn-secondary btn-sm">
+                                                <i class="fa-solid fa-upload"></i> Upload Photo
+                                            </label>
+                                            <button type="button" id="btn-remove-photo" class="btn btn-danger-outline btn-sm hidden">
+                                                <i class="fa-regular fa-trash-can"></i> Remove
+                                            </button>
+                                            <span class="upload-tip">PNG, JPG up to 1MB. Fits Modern template.</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="in-fullname">Full Name <span class="required">*</span></label>
+                                    <input type="text" id="in-fullname" placeholder="John Doe" required value="Alexander Wright">
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="in-title">Professional Title <span class="required">*</span></label>
+                                    <input type="text" id="in-title" placeholder="e.g. Lead Software Architect" required value="Senior Full Stack Engineer">
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="in-email">Email Address <span class="required">*</span></label>
+                                    <input type="email" id="in-email" placeholder="alex.wright@example.com" required value="alexander.wright@tech.io">
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="in-phone">Phone Number <span class="required">*</span></label>
+                                    <input type="tel" id="in-phone" placeholder="+1 (555) 000-0000" required value="+1 (415) 555-2671">
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="in-location">Location <span class="required">*</span></label>
+                                    <input type="text" id="in-location" placeholder="San Francisco, CA" required value="San Francisco, CA">
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="in-website">Portfolio Website</label>
+                                    <input type="url" id="in-website" placeholder="https://myportfolio.dev" value="https://alexwright.dev">
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="in-linkedin">LinkedIn Profile</label>
+                                    <div class="input-icon-wrapper">
+                                        <i class="fa-brands fa-linkedin"></i>
+                                        <input type="text" id="in-linkedin" placeholder="linkedin.com/in/username" value="linkedin.com/in/alexwright-dev">
+                                    </div>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="in-github">GitHub Profile</label>
+                                    <div class="input-icon-wrapper">
+                                        <i class="fa-brands fa-github"></i>
+                                        <input type="text" id="in-github" placeholder="github.com/username" value="github.com/alexwright-dev">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. AI CO-PILOT ASSISTANT TAB -->
+                        <div class="form-tab-content" id="tab-ai-assistant">
+                            <div class="section-header">
+                                <h2>AI Summary Generator</h2>
+                                <p>Generate a tailored, high-impact career summary using the Gemini AI Engine.</p>
+                            </div>
+                            
+                            <div class="ai-prompt-box">
+                                <div class="form-group">
+                                    <label for="ai-title">Target Job Title</label>
+                                    <input type="text" id="ai-title" placeholder="e.g. Senior Full Stack Engineer" value="Senior Full Stack Engineer">
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="ai-exp-level">Experience Level</label>
+                                    <select id="ai-exp-level" class="form-select">
+                                        <option value="Entry-level">Entry-level (0-2 years)</option>
+                                        <option value="Mid-level" selected>Mid-level (2-5 years)</option>
+                                        <option value="Senior">Senior-level (5+ years)</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="ai-focus">Key Achievements / Special Focus (Optional)</label>
+                                    <textarea id="ai-focus" rows="2" placeholder="e.g. Specializing in cloud infrastructure migrations, high-throughput microservices, and leading scrum teams."></textarea>
+                                </div>
+                                
+                                <button type="button" id="btn-generate-ai" class="btn btn-primary btn-full">
+                                    <span class="ai-btn-content">
+                                        <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Professional Summary
+                                    </span>
+                                    <span class="ai-btn-loader hidden">
+                                        <i class="fa-solid fa-circle-notch fa-spin"></i> Writing summary with Gemini AI...
+                                    </span>
+                                </button>
+                            </div>
+                            
+                            <div class="form-group summary-output-group">
+                                <label for="in-summary">Final Resume Summary <span class="required">*</span></label>
+                                <textarea id="in-summary" rows="6" placeholder="Your professional summary will be shown here." required>Experienced and results-oriented Senior Full Stack Engineer with over 6 years of expertise building highly scalable cloud solutions, robust RESTful APIs, and beautiful responsive user interfaces. Passionate about software architecture, engineering standards, and developer productivity.</textarea>
+                                <div class="summary-meta-indicator" id="summary-source-indicator">
+                                    <i class="fa-solid fa-circle-check"></i> Standard Draft
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. SKILLS TAB -->
+                        <div class="form-tab-content" id="tab-skills">
+                            <div class="section-header">
+                                <h2>Skills Inventory</h2>
+                                <p>Add technical, design, or professional skills. Use keywords to match recruiter searches.</p>
+                            </div>
+                            
+                            <div class="skills-manager">
+                                <div class="form-group skill-adder-row">
+                                    <label for="in-skill-input">Add Skill Tag</label>
+                                    <div class="skill-input-wrapper">
+                                        <input type="text" id="in-skill-input" placeholder="e.g. React, Docker, Project Management">
+                                        <button type="button" id="btn-add-skill" class="btn btn-secondary">
+                                            <i class="fa-solid fa-plus"></i> Add
+                                        </button>
+                                    </div>
+                                    <span class="input-help">Press Enter or click Add. Separate multiple skills with commas.</span>
+                                </div>
+                                
+                                <div class="skills-box-label">Your Skills (Click tag to delete)</div>
+                                <div class="skills-tags-container" id="skills-tags-container">
+                                    <!-- Dynamic Skill Chips Go Here -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4. WORK EXPERIENCE TAB -->
+                        <div class="form-tab-content" id="tab-experience">
+                            <div class="section-header">
+                                <h2>Professional Experience</h2>
+                                <p>Detail your career journey starting with your current or most recent job.</p>
+                            </div>
+                            
+                            <div class="dynamic-list-container" id="experience-list">
+                                <!-- Dynamic Work Cards Go Here -->
+                            </div>
+                            
+                            <button type="button" id="btn-add-experience" class="btn btn-secondary-outline btn-full btn-add-item">
+                                <i class="fa-solid fa-plus"></i> Add Work Experience
+                            </button>
+                        </div>
+
+                        <!-- 5. EDUCATION TAB -->
+                        <div class="form-tab-content" id="tab-education">
+                            <div class="section-header">
+                                <h2>Education History</h2>
+                                <p>List your academic qualifications, degree specialties, and achievements.</p>
+                            </div>
+                            
+                            <div class="dynamic-list-container" id="education-list">
+                                <!-- Dynamic Education Cards Go Here -->
+                            </div>
+                            
+                            <button type="button" id="btn-add-education" class="btn btn-secondary-outline btn-full btn-add-item">
+                                <i class="fa-solid fa-plus"></i> Add Education
+                            </button>
+                        </div>
+
+                        <!-- 6. PROJECTS TAB -->
+                        <div class="form-tab-content" id="tab-projects">
+                            <div class="section-header">
+                                <h2>Projects & Portfolios</h2>
+                                <p>Highlight personal projects, open-source work, or case studies showing practical competence.</p>
+                            </div>
+                            
+                            <div class="dynamic-list-container" id="projects-list">
+                                <!-- Dynamic Project Cards Go Here -->
+                            </div>
+                            
+                            <button type="button" id="btn-add-project" class="btn btn-secondary-outline btn-full btn-add-item">
+                                <i class="fa-solid fa-plus"></i> Add Project
+                            </button>
+                        </div>
+
+                        <!-- 7. CERTIFICATIONS / AWARDS TAB -->
+                        <div class="form-tab-content" id="tab-certifications">
+                            <div class="section-header">
+                                <h2>Certifications & Honors</h2>
+                                <p>List certifications, online courses, technical awards, or languages spoken.</p>
+                            </div>
+                            
+                            <div class="dynamic-list-container" id="certifications-list">
+                                <!-- Dynamic Certification Cards Go Here -->
+                            </div>
+                            
+                            <button type="button" id="btn-add-certification" class="btn btn-secondary-outline btn-full btn-add-item">
+                                <i class="fa-solid fa-plus"></i> Add Award / Certification
+                            </button>
+                        </div>
+
+                    </form>
+                </div>
+            </section>
+
+            <!-- Preview Column (Right) -->
+            <section class="workspace-preview">
+                <!-- Live Preview Control Hub -->
+                <div class="preview-control-bar">
+                    <div class="control-group">
+                        <span class="control-label"><i class="fa-regular fa-palette"></i> Palette</span>
+                        <div class="palette-swatches">
+                            <button class="swatch-btn color-navy active" data-color="navy" title="Classic Navy"></button>
+                            <button class="swatch-btn color-emerald" data-color="emerald" title="Forest Emerald"></button>
+                            <button class="swatch-btn color-indigo" data-color="indigo" title="Cyber Indigo"></button>
+                            <button class="swatch-btn color-charcoal" data-color="charcoal" title="Modern Charcoal"></button>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <span class="control-label"><i class="fa-regular fa-file-lines"></i> Layout</span>
+                        <select id="select-template" class="form-select sm">
+                            <option value="modern" selected>Modern Layout</option>
+                            <option value="professional">Professional Layout</option>
+                            <option value="minimal">Minimal Layout</option>
+                        </select>
+                    </div>
+
+                    <div class="control-group">
+                        <span class="control-label"><i class="fa-solid fa-magnifying-glass"></i> Zoom</span>
+                        <input type="range" id="preview-zoom" min="0.5" max="1.0" step="0.05" value="0.75" class="zoom-slider" style="width: 80px; accent-color: var(--accent-color); cursor: pointer;">
+                        <span id="zoom-value" style="font-size: 0.82rem; font-weight: 600; min-width: 38px; color: var(--text-secondary);">75%</span>
+                    </div>
+                    
+                    <div class="control-group end">
+                        <button id="btn-download-pdf" class="btn btn-primary">
+                            <i class="fa-regular fa-file-pdf"></i> Download PDF
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Scaled A4 A4 Resume Paper Sheet Wrapper -->
+                <div class="resume-scaler">
+                    <div id="resume-paper" class="resume-paper template-modern color-navy">
+                        <!-- Dynamic Compiled DOM injected here -->
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ==========================================================================
+         MODALS & FLOATING DIALOG DRAWERS
+         ========================================================================== -->
+    
+    <!-- 1. Save Resume Draft Modal -->
+    <div class="modal-backdrop hidden" id="save-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Save Resume Draft</h3>
+                <button class="modal-close" id="btn-close-save-modal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="db-draft-title">Draft Title <span class="required">*</span></label>
+                    <input type="text" id="db-draft-title" placeholder="e.g. Frontend developer - 2026">
+                    <span class="input-help">Provide a descriptive name to easily load this resume later.</span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary-outline" id="btn-cancel-save">Cancel</button>
+                <button class="btn btn-primary" id="btn-confirm-save-db">Save Draft</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. AI Resume Parser / JSON Uploader Drawer Modal -->
+    <div class="modal-backdrop hidden" id="parser-modal">
+        <div class="modal-card parser-modal-card">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-upload"></i> Import & AI Parse Resume</h3>
+                <button class="modal-close" id="btn-close-parser-modal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="parser-tabs">
+                    <button class="parser-tab-btn active" id="tab-upload-json-btn">Import JSON</button>
+                    <button class="parser-tab-btn" id="tab-upload-text-btn">AI Resume Parser</button>
+                </div>
+
+                <!-- Tab A: Import JSON -->
+                <div class="parser-tab-content active" id="parser-tab-json">
+                    <p class="parser-intro-text">Have a previously exported `.json` file from AI-Resumify? Upload it to restore your editor forms instantly.</p>
+                    
+                    <div class="drop-zone" id="json-drop-zone">
+                        <div class="drop-zone-icon"><i class="fa-solid fa-file-code"></i></div>
+                        <p class="drop-zone-text">Drag and drop your <b>.json</b> file here or <span>click to browse</span></p>
+                        <input type="file" id="input-json-file" accept=".json" class="file-input-hidden">
+                    </div>
+                </div>
+
+                <!-- Tab B: AI Parser -->
+                <div class="parser-tab-content" id="parser-tab-text">
+                    <p class="parser-intro-text">Upload your existing resume in <b>PDF, Word (.docx), or Text (.txt)</b> format, or paste your raw text below. Gemini AI will structure and pre-fill the form automatically!</p>
+                    
+                    <div class="drop-zone" id="resume-drop-zone" style="margin-bottom: 20px;">
+                        <div class="drop-zone-icon" style="display: flex; justify-content: center; gap: 12px;">
+                            <i class="fa-solid fa-file-pdf" style="color: #ef4444;"></i>
+                            <i class="fa-solid fa-file-word" style="color: #3b82f6;"></i>
+                            <i class="fa-solid fa-file-lines" style="color: #10b981;"></i>
+                        </div>
+                        <p class="drop-zone-text">Drag and drop your <b>resume</b> file here or <span>click to browse</span></p>
+                        <input type="file" id="input-resume-file" accept=".pdf,.docx,.txt" class="file-input-hidden">
+                    </div>
+                    
+                    <div id="resume-file-info" class="hidden" style="display: flex; align-items: center; justify-content: space-between; background-color: var(--bg-tertiary); border: 1px solid var(--border-color); padding: 12px 16px; border-radius: var(--radius-md); margin-bottom: 20px;">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <span id="resume-file-icon" style="font-size: 1.25rem;"><i class="fa-solid fa-file"></i></span>
+                            <div style="display: flex; flex-direction: column; gap: 2px;">
+                                <span id="resume-file-name" style="font-size: 0.88rem; font-weight: 500; color: var(--text-primary);">resume.pdf</span>
+                                <span id="resume-file-size" style="font-size: 0.75rem; color: var(--text-muted);">0 KB</span>
+                            </div>
+                        </div>
+                        <button type="button" id="btn-remove-resume-file" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.05rem;" title="Remove file"><i class="fa-regular fa-trash-can"></i></button>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="parser-raw-text">Or Paste Resume Text Instead</label>
+                        <textarea id="parser-raw-text" rows="6" placeholder="Alexander Wright&#10;Email: alexander.wright@tech.io&#10;Phone: +1 (415) 555-2671&#10;&#10;SUMMARY:&#10;Experienced Senior Full Stack Engineer..."></textarea>
+                    </div>
+                    
+                    <button type="button" id="btn-parse-resume-ai" class="btn btn-primary btn-full">
+                        <span class="parse-btn-content">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Structure with Gemini AI
+                        </span>
+                        <span class="parse-btn-loader hidden">
+                            <i class="fa-solid fa-circle-notch fa-spin"></i> Gemini is parsing your resume...
+                        </span>
+                    </button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary-outline" id="btn-close-parser">Close</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Custom toast notification element -->
+    <div id="toast" class="toast hidden">
+        <i class="fa-solid fa-circle-check"></i> <span id="toast-message">Success! Draft saved correctly.</span>
+    </div>
+
+    <script src="script.js?v=2.0.1"></script>
+</body>
+</html>
